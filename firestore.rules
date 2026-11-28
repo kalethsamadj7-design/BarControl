@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isApproved() { return signedIn() && profile().status == 'approved' && profile().role in ['admin', 'waiter']; }
+    function isAdmin() { return isApproved() && profile().role == 'admin'; }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if signedIn() && (
+        (request.auth.uid == userId && (
+          (request.auth.token.email == 'kalethsamadj7@gmail.com' && request.resource.data.role == 'admin' && request.resource.data.status == 'approved') ||
+          (request.auth.token.email != 'kalethsamadj7@gmail.com' && request.resource.data.role == 'pending' && request.resource.data.status == 'pending' && request.resource.data.email == request.auth.token.email)
+        )) ||
+        (isAdmin() && userId != request.auth.uid && request.resource.data.role == 'waiter' && request.resource.data.status == 'approved' && request.resource.data.codeAccess == true)
+      );
+      allow update: if isAdmin() && request.resource.data.role in ['admin', 'waiter'] && request.resource.data.status in ['approved', 'disabled'];
+      allow delete: if isAdmin() && userId != request.auth.uid;
+    }
+
+    match /barcontrol/state {
+      allow read: if isApproved();
+      allow write: if isAdmin() || (isApproved() && profile().role == 'waiter' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tables', 'sales', 'updatedAt']));
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

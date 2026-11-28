@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BarControl — Gestión del bar</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="auth.css">
+</head>
+<body>
+<section id="authGate" class="auth-gate">
+  <form id="loginForm" class="auth-card">
+    <div class="auth-icon">🍺</div>
+    <div class="eyebrow">BARCONTROL</div>
+    <h1>Iniciar sesión</h1>
+    <p id="loginHelp">Continúa con tu cuenta de Google o usa tu correo y contraseña.</p>
+    <button id="googleLoginButton" class="primary" type="button">Continuar con Google</button>
+    <div class="auth-divider">o con correo</div>
+    <label>Correo electrónico<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button id="resetPasswordButton" class="text-btn" type="button">Olvidé mi contraseña</button>
+    <button id="waiterModeButton" class="text-btn" type="button">Entrar con código de mesero</button>
+    <label id="waiterCodeLabel" class="hidden">Código de acceso<input id="waiterCode" type="password" autocomplete="one-time-code" inputmode="text"></label>
+    <button id="loginButton" class="primary" type="submit">Entrar</button>
+    <div id="loginError" class="auth-error" role="alert"></div>
+  </form>
+</section>
+<section id="pendingGate" class="sync-gate hidden">
+  <div class="auth-card sync-card">
+    <div class="auth-icon">⏳</div>
+    <div class="eyebrow">BARCONTROL</div>
+    <h1>Cuenta pendiente de aprobación</h1>
+    <p>El administrador debe asignarte el rol de administrador o mesero antes de que puedas usar el sistema.</p>
+    <button id="pendingLogout" class="icon-btn" type="button">Cerrar sesión</button>
+  </div>
+</section>
+<section id="syncGate" class="sync-gate hidden">
+  <div class="auth-card sync-card">
+    <div class="auth-icon">🍺</div>
+    <div class="eyebrow">BARCONTROL</div>
+    <h1 id="syncTitle">Conectando con Firebase…</h1>
+    <p id="syncMessage">Cargando los datos del bar.</p>
+    <button id="syncLogout" class="icon-btn" type="button">Cerrar sesión</button>
+  </div>
+</section>
+<div class="app hidden" id="appShell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon">🍺</span><div><b>BarControl</b><small>Tu bar, siempre en control</small></div></div>
+    <nav>
+      <button class="nav active" data-page="inicio">⌂ <span>Inicio</span></button>
+      <button class="nav" data-page="mesas">▦ <span>Mesas</span><i id="activeCount">4</i></button>
+      <button class="nav" data-page="inventario">▤ <span>Inventario</span></button>
+      <button class="nav" data-page="ventas">↗ <span>Ventas</span></button>
+      <button class="nav" data-page="caja">▣ <span>Caja</span></button>
+      <button class="nav" data-page="reportes">▥ <span>Reportes</span></button>
+      <button class="nav admin-only hidden" data-page="usuarios">♙ <span>Usuarios</span></button>
+    </nav>
+    <div class="sidebar-bottom"><div class="avatar" id="userInitial">A</div><div><b id="userName">Administrador</b><small>Administrador</small></div><span class="online"></span></div>
+  </aside>
+  <main class="main">
+    <header><div><div class="eyebrow">GESTIÓN DEL BAR</div><h1 id="pageTitle">Resumen general</h1></div><div class="header-right"><span class="status-dot"></span><span id="connectionStatus">Conectando con Firebase…</span><span id="signedInEmail"></span><button class="icon-btn" id="logoutButton" type="button">Salir</button><div class="date" id="today"></div></div></header>
+    <section id="page-inicio" class="page">
+      <div class="welcome"><div><h2 id="welcomeTitle">Resumen del bar</h2><p>Este es el resumen de tu negocio.</p></div><button class="primary" onclick="showPage('mesas')">＋ Nueva orden</button></div>
+      <div class="stats">
+        <article class="stat"><div class="stat-label">Ventas de hoy <span>↗</span></div><strong id="salesStat">$0</strong><small id="salesSubtext">Sin ventas hoy</small></article>
+        <article class="stat"><div class="stat-label">Productos vendidos hoy <span>▤</span></div><strong id="unitsStat">0</strong><small id="unitsSubtext">Unidades cobradas hoy</small></article>
+        <article class="stat"><div class="stat-label">Mesas ocupadas <span>▦</span></div><strong id="occupiedStat">0 / 8</strong><small>Mesas en servicio</small></article>
+        <article class="stat warning"><div class="stat-label">Stock bajo <span>!</span></div><strong id="lowStat">0</strong><small>Productos por reponer</small></article>
+      </div>
+      <div class="two-col">
+        <article class="panel"><div class="panel-head"><div><h3>Mesas en servicio</h3><p>Selecciona una mesa para ver o agregar pedidos.</p></div><button class="text-btn" onclick="showPage('mesas')">Ver todas →</button></div><div class="table-grid compact" id="homeTables"></div></article>
+        <article class="panel"><div class="panel-head"><div><h3>Inventario bajo</h3><p>Productos que necesitan reposición.</p></div><button class="text-btn" onclick="showPage('inventario')">Inventario →</button></div><div id="lowList"></div></article>
+      </div>
+    </section>
+    <section id="page-mesas" class="page hidden">
+      <div class="welcome"><div><h2>Control de mesas</h2><p>Abre una mesa y registra los productos que pidan.</p></div><div class="legend"><span class="dot green-dot"></span> Ocupada <span class="dot gray-dot"></span> Libre</div></div>
+      <div class="table-grid" id="tablesGrid"></div>
+    </section>
+    <section id="page-orden" class="page hidden">
+      <div class="welcome"><div><button class="back" onclick="showPage('mesas')">← Volver a mesas</button><h2 id="orderTitle">Mesa 1</h2><p id="orderSubtitle">Cuenta abierta</p></div><span class="pill green-pill" id="orderStatus">OCUPADA</span></div>
+      <div class="order-layout"><article class="panel"><div class="panel-head"><div><h3>Pedido e historial</h3><p>Cada ingreso muestra la hora y quién lo agregó.</p></div></div><div id="orderItems"></div><div class="total-row"><span>Total de la cuenta</span><strong id="orderTotal">$0</strong></div><div class="actions"><button id="cancelOrderButton" class="danger-outline" onclick="clearTable()">Cancelar orden</button><button class="primary" onclick="showPage('productos')">＋ Agregar productos</button><button id="chargeTableButton" class="success" onclick="openPayment()">Cobrar mesa →</button></div></article><article class="panel"><h3>Agregar rápidamente</h3><label class="quantity-pick">Cantidad<input id="orderAddQuantity" class="add-quantity" type="number" min="1" max="99" value="1" oninput="syncAddQuantity(this)"></label><p class="muted">Elige la cantidad y luego el producto.</p><div id="quickProducts"></div></article></div>
+    </section>
+    <section id="page-productos" class="page hidden">
+      <div class="welcome"><div><button class="back" onclick="showPage('orden')">← Volver al pedido</button><h2>Agregar productos</h2><p>Selecciona la cantidad y toca el producto para agregarlo a la mesa.</p></div><label class="quantity-pick">Cantidad<input id="pickerAddQuantity" class="add-quantity" type="number" min="1" max="99" value="1" oninput="syncAddQuantity(this)"></label></div>
+      <div class="product-grid" id="productPicker"></div>
+    </section>
+    <section id="page-inventario" class="page hidden">
+      <div class="welcome"><div><h2>Inventario</h2><p>Controla productos, precios, existencias y entradas.</p></div><div class="actions"><button class="primary" onclick="openProductModal()">＋ Nuevo producto</button><button class="primary" onclick="openStockModal()">＋ Registrar entrada</button></div></div>
+      <article class="panel"><div class="toolbar"><input id="searchInventory" placeholder="⌕  Buscar producto..." oninput="renderInventory()"><span class="muted">Cambios sincronizados con Firebase.</span></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Precio venta</th><th>Existencias</th><th>Stock mínimo</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="inventoryRows"></tbody></table></div></article>
+    </section>
+    <section id="page-ventas" class="page hidden">
+      <div class="welcome"><div><h2>Ventas</h2><p>Historial de ventas guardadas en Firebase.</p></div></div>
+      <article class="panel"><div class="stats mini-stats"><div class="stat"><div class="stat-label">Total vendido</div><strong id="historyTotal">$0</strong></div><div class="stat"><div class="stat-label">Transacciones</div><strong id="historyCount">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Fecha y hora</th><th>Mesa</th><th>Productos</th><th>Pago</th><th>Total</th></tr></thead><tbody id="salesRows"></tbody></table></div></article>
+    </section>
+    <section id="page-caja" class="page hidden">
+      <div class="welcome"><div><h2>Control de caja</h2><p>Resumen de ventas y gastos registrados.</p></div><button class="primary" onclick="openExpenseModal()">＋ Registrar gasto</button></div>
+      <div class="stats"><article class="stat"><div class="stat-label">Ventas registradas</div><strong id="cashSales">$0</strong></article><article class="stat"><div class="stat-label">Efectivo</div><strong id="cashCash">$0</strong></article><article class="stat"><div class="stat-label">Transferencias</div><strong id="cashTransfer">$0</strong></article><article class="stat"><div class="stat-label">Tarjeta</div><strong id="cashCard">$0</strong></article><article class="stat"><div class="stat-label">Mixto</div><strong id="cashMixed">$0</strong></article><article class="stat"><div class="stat-label">Gastos</div><strong id="cashExpenses">$0</strong></article></div>
+      <article class="panel"><h3>Movimientos recientes</h3><div id="cashMovements" class="empty">Las ventas que registres aparecerán aquí.</div></article>
+    </section>
+    <section id="page-reportes" class="page hidden">
+      <div class="welcome"><div><h2>Reportes</h2><p>Resumen de ventas registradas.</p></div></div>
+      <div class="stats"><article class="stat"><div class="stat-label">Ingresos registrados</div><strong id="reportIncome">$0</strong></article><article class="stat"><div class="stat-label">Unidades vendidas</div><strong id="reportUnits">0</strong></article><article class="stat"><div class="stat-label">Ventas completadas</div><strong id="reportCount">0</strong></article></div>
+      <article class="panel"><h3>Productos más vendidos</h3><div id="bestProducts"></div></article>
+    </section>
+    <section id="page-usuarios" class="page hidden">
+      <div class="welcome"><div><h2>Accesos del equipo</h2><p>Aprueba cuentas y asigna el rol que necesita cada persona.</p></div></div>
+      <article class="panel"><div class="panel-head"><div><h3>Meseros</h3><p>Crea un acceso individual. El código se muestra una sola vez; entrégaselo al mesero.</p></div><button class="primary" type="button" onclick="openWaiterModal()">＋ Crear mesero</button></div><div id="userRows" class="user-list"><div class="empty">Cargando usuarios…</div></div></article>
+    </section>
+  </main>
+</div>
+<div class="modal-backdrop hidden" id="modal"><div class="modal"><button class="modal-x" onclick="closeModal()">×</button><div id="modalContent"></div></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body></html>

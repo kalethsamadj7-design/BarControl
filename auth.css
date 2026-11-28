@@ -1,0 +1,19 @@
+.auth-gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#102b40,#07111d 65%)}
+.sync-gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#07111df5}
+.auth-card{width:min(410px,100%);padding:34px;background:linear-gradient(145deg,#10253a,#0b1a29);border:1px solid #203a50;border-radius:18px;box-shadow:0 24px 70px #0005;display:grid;gap:15px}
+.sync-card{text-align:center}
+.auth-card h1{margin:0 0 2px}
+.auth-icon{font-size:38px}
+.auth-card label{display:grid;gap:7px;color:#8fa4b8;font-size:12px}
+.auth-card input{width:100%;padding:12px;border-radius:8px;border:1px solid #203a50;background:#081522;color:#edf5fc;font:inherit}
+.auth-card input:focus{outline:2px solid #68baff66;border-color:#68baff}
+.auth-card button:disabled{opacity:.6;cursor:wait}
+.auth-error{min-height:18px;color:#ff8d91;font-size:12px}
+.auth-divider{text-align:center;color:#8fa4b8;font-size:12px}
+.user-list{display:grid;gap:12px}
+.user-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border:1px solid #203a50;border-radius:10px}
+.user-row small{display:block;color:#8fa4b8;margin-top:5px}
+.user-row select{padding:10px;border-radius:8px;border:1px solid #203a50;background:#081522;color:#edf5fc;font:inherit}
+.code-display{padding:18px;border:1px dashed #68baff;border-radius:12px;color:#68baff;font:700 24px/1.2 ui-monospace,monospace;letter-spacing:3px;text-align:center;user-select:all}
+.quantity-pick{display:grid;gap:6px;min-width:110px;color:#8fa4b8;font-size:12px}.add-quantity{width:110px;padding:11px;border-radius:8px;border:1px solid #203a50;background:#081522;color:#edf5fc;font-family:inherit;font-size:16px;font-weight:600}.add-quantity:focus{outline:2px solid #68baff66;border-color:#68baff}
+#signedInEmail{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

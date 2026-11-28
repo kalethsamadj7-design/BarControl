@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function superAdmin() {
+      return signedIn() && request.auth.token.superAdmin == true;
+    }
+
+    function memberPath(businessId, uid) {
+      return /databases/$(database)/documents/businesses/$(businessId)/members/$(uid);
+    }
+
+    function isActiveMember(businessId) {
+      return signedIn()
+        && exists(memberPath(businessId, request.auth.uid))
+        && get(memberPath(businessId, request.auth.uid)).data.status == 'active';
+    }
+
+    function businessAdmin(businessId) {
+      return isActiveMember(businessId)
+        && get(memberPath(businessId, request.auth.uid)).data.role in ['owner', 'admin'];
+    }
+
+    function branchMember(businessId, branchId) {
+      return isActiveMember(businessId)
+        && (get(memberPath(businessId, request.auth.uid)).data.branchIds.hasAny(['*', branchId]));
+    }
+
+    function branchAdmin(businessId, branchId) {
+      return businessAdmin(businessId) && branchMember(businessId, branchId);
+    }
+
+    match /businesses/{businessId} {
+      allow read: if superAdmin() || isActiveMember(businessId);
+      // Provisioning a business and its first owner must happen on a trusted server.
+      allow create: if superAdmin();
+      allow update, delete: if superAdmin() || businessAdmin(businessId);
+
+      match /members/{memberId} {
+        allow read: if superAdmin() || businessAdmin(businessId)
+          || (signedIn() && request.auth.uid == memberId);
+        allow create: if superAdmin() || (businessAdmin(businessId)
+          && request.resource.data.role in ['admin', 'employee']
+          && request.resource.data.status == 'active'
+          && request.resource.data.branchIds is list);
+        allow update: if superAdmin() || (businessAdmin(businessId)
+          && resource.data.role != 'owner'
+          && request.resource.data.role in ['admin', 'employee']
+          && request.resource.data.status in ['active', 'disabled']
+          && request.resource.data.branchIds is list);
+        allow delete: if superAdmin() || (businessAdmin(businessId)
+          && resource.data.role != 'owner' && memberId != request.auth.uid);
+      }
+
+      match /branches/{branchId} {
+        allow read: if superAdmin() || branchMember(businessId, branchId);
+        allow create, update, delete: if superAdmin() || branchAdmin(businessId, branchId);
+
+        match /products/{productId} {
+          allow read: if superAdmin() || branchMember(businessId, branchId);
+          allow create, update, delete: if superAdmin() || branchAdmin(businessId, branchId);
+        }
+
+        match /tables/{tableId} {
+          allow read: if superAdmin() || branchMember(businessId, branchId);
+          allow create, delete: if superAdmin() || branchAdmin(businessId, branchId);
+          allow update: if superAdmin() || (branchMember(businessId, branchId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['items', 'orderLines', 'opened', 'updatedAt']));
+        }
+
+        match /orders/{orderId} {
+          allow read: if superAdmin() || branchMember(businessId, branchId);
+          allow create, update: if superAdmin() || branchMember(businessId, branchId);
+          allow delete: if superAdmin() || branchAdmin(businessId, branchId);
+
+          match /events/{eventId} {
+            allow read: if superAdmin() || branchMember(businessId, branchId);
+            allow create: if superAdmin() || branchMember(businessId, branchId);
+            allow update, delete: if superAdmin() || branchAdmin(businessId, branchId);
+          }
+        }
+
+        match /sales/{saleId} {
+          allow read, create, update, delete: if superAdmin() || branchAdmin(businessId, branchId);
+        }
+
+        match /expenses/{expenseId} {
+          allow read, create, update, delete: if superAdmin() || branchAdmin(businessId, branchId);
+        }
+
+        match /inventoryMovements/{movementId} {
+          allow read, create, update, delete: if superAdmin() || branchAdmin(businessId, branchId);
+        }
+      }
+    }
+
+    match /users/{uid}/businesses/{businessId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      // Membership indexes are written only by trusted server code.
+      allow write: if false;
+    }
+
+    // The legacy schema remains denied by these candidate rules. Production keeps
+    // using the existing rules file until migration and approval are complete.
+    match /barcontrol/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

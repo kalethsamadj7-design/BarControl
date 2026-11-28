@@ -1,0 +1,8 @@
+node_modules/
+.runtime/
+cache/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.export_metadata
+emulator-data/

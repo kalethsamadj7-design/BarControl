@@ -1,0 +1,4 @@
+.firebase/
+.saas-emulator/node_modules/
+.saas-emulator/.runtime/
+.saas-emulator/cache/
